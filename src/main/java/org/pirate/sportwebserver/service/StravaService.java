@@ -16,6 +16,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -35,6 +36,12 @@ public class StravaService
 
 	@Value("${strava.redirect.uri}")
 	private String redirectUri;
+
+	@Value("${strava.webhook.callback.url:http://localhost:8099/strava/webhook}")
+	private String webhookCallbackUrl;
+
+	@Value("${strava.webhooktoken}")
+	private String webhookVerifyToken;
 
 	private final RestTemplate rest = new RestTemplate();
 
@@ -1255,4 +1262,107 @@ public class StravaService
 		return anzahl;
 	}
 
+	/**
+	 * Fragt alle beim Strava Push-Subscription-API registrierten Webhooks ab und schreibt sie ins konfigurierte Logfile.
+	 */
+	public List<StravaWebhook> getActivWebhooks()
+	{
+		try
+		{
+			String url = UriComponentsBuilder
+				.fromHttpUrl("https://www.strava.com/api/v3/push_subscriptions")
+				.queryParam("client_id", clientId)
+				.queryParam("client_secret", clientSecret)
+				.build()
+				.encode()
+				.toUriString();
+
+			StravaWebhook[] response = rest.getForObject(url, StravaWebhook[].class);
+			java.util.List<StravaWebhook> subscriptions =
+				response == null ? java.util.Collections.emptyList() : java.util.Arrays.asList(response);
+
+			if (subscriptions.isEmpty())
+			{
+				log.info("Keine aktiven Strava-Webhooks gefunden");
+				return java.util.Collections.emptyList();
+			}
+
+			for (StravaWebhook subscription : subscriptions)
+			{
+				log.info("Aktiver Strava-Webhook: id={}, callback_url={}, application_id={}",
+					subscription.getId(),
+					subscription.getCallbackUrl(),
+					subscription.getApplicationId());
+			}
+			return subscriptions;
+		}
+		catch (RestClientException e)
+		{
+			log.error("Aktive Strava-Webhooks konnten nicht abgefragt werden", e);
+		}
+		return java.util.Collections.emptyList();
+	}
+
+	public StravaWebhook createWebhook()
+	{
+		try
+		{
+			HttpHeaders headers = new HttpHeaders();
+			headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+			MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+			body.add("client_id", clientId);
+			body.add("client_secret", clientSecret);
+			body.add("callback_url", webhookCallbackUrl);
+			body.add("verify_token", webhookVerifyToken);
+
+			HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
+			StravaWebhook webhook = rest.postForObject(
+				"https://www.strava.com/api/v3/push_subscriptions",
+				request,
+				StravaWebhook.class);
+
+			if (webhook == null)
+			{
+				throw new IllegalStateException("Strava hat keine Webhook-Daten zurückgegeben");
+			}
+
+			log.info("Strava-Webhook erstellt: id={}, callback_url={}, application_id={}",
+				webhook.getId(), webhook.getCallbackUrl(), webhook.getApplicationId());
+			return webhook;
+		}
+		catch (HttpClientErrorException e)
+		{
+			log.error("Strava-Webhook konnte nicht erstellt werden: HTTP {} - {}",
+				e.getStatusCode(), e.getResponseBodyAsString(), e);
+			throw new IllegalStateException("Strava-Webhook konnte nicht erstellt werden", e);
+		}
+	}
+
+	public void deleteWebhook(Long id)
+	{
+		if (id == null)
+		{
+			throw new IllegalArgumentException("Webhook-ID darf nicht null sein");
+		}
+
+		String url = UriComponentsBuilder
+			.fromHttpUrl("https://www.strava.com/api/v3/push_subscriptions/" + id)
+			.queryParam("client_id", clientId)
+			.queryParam("client_secret", clientSecret)
+			.build()
+			.encode()
+			.toUriString();
+
+		try
+		{
+			rest.delete(url);
+			log.info("Strava-Webhook gelöscht: id={}", id);
+		}
+		catch (RestClientException e)
+		{
+			log.error("Strava-Webhook konnte nicht gelöscht werden: id={}", id, e);
+			throw new IllegalStateException("Strava-Webhook konnte nicht gelöscht werden", e);
+		}
+	}
 }

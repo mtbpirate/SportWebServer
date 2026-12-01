@@ -1,23 +1,17 @@
 package org.pirate.sportwebserver.controller;
 
-import java.util.List;
-import java.util.Map;
-import org.pirate.sportwebserver.dto.strava.StravaActivity;
-import org.pirate.sportwebserver.dto.strava.StravaAthlete;
-import org.pirate.sportwebserver.dto.strava.StravaToken;
-import org.pirate.sportwebserver.dto.strava.StravaTrackPoint;
+import org.pirate.sportwebserver.dto.strava.*;
 import org.pirate.sportwebserver.service.StravaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
+
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/strava")
@@ -117,7 +111,6 @@ public class StravaController
 		}
 	}
 
-
 	@GetMapping("/athlete/{id}")
 	public ResponseEntity<?> getAthlete(@PathVariable(name = "id") long athleteId)
 	{
@@ -132,4 +125,65 @@ public class StravaController
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", e.getMessage()));
 		}
 	}
+
+	@GetMapping("/createwebhook")
+	public ResponseEntity<?> createWebhook()
+	{
+		try
+		{
+			List<StravaWebhook> webhooks = stravaService.getActivWebhooks();
+			if (webhooks.isEmpty())
+			{
+				log.info("No active webhooks found, creating a new one.");
+			}
+			else
+			{
+				log.info("Active webhooks already exist: {}", webhooks);
+				return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Active webhook already exists"));
+			}
+
+			StravaWebhook webhook = stravaService.createWebhook();
+			return ResponseEntity.ok(webhook);
+		}
+		catch (Exception e)
+		{
+			log.error("Failed to create webhook", e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", e.getMessage()));
+		}
+	}
+
+	@GetMapping("/activewebhooks")
+	public ResponseEntity<?> getActiveWebhooks()
+	{
+		try
+		{
+			List<StravaWebhook> webhooks = stravaService.getActivWebhooks();
+			return ResponseEntity.ok(webhooks);
+		}
+		catch (Exception e)
+		{
+			log.error("Failed to get active webhooks", e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", e.getMessage()));
+		}
+	}
+
+	@GetMapping("/deleteallactivewebhooks")
+	public ResponseEntity<?> deleteActiveWebhooks()
+	{
+		try
+		{
+			List<StravaWebhook> webhooks = stravaService.getActivWebhooks();
+			for (StravaWebhook webhook : webhooks)
+			{
+				stravaService.deleteWebhook(webhook.getId());
+			}
+			return ResponseEntity.ok(Map.of("deleted", webhooks.size()));
+		}
+		catch (Exception e)
+		{
+			log.error("Failed to delete active webhooks", e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", e.getMessage()));
+		}
+	}
+
 }

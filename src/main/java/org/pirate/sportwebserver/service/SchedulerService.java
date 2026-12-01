@@ -3,6 +3,7 @@ package org.pirate.sportwebserver.service;
 import jakarta.annotation.PostConstruct;
 import org.pirate.sportwebserver.dto.strava.StravaActivity;
 import org.pirate.sportwebserver.dto.strava.StravaToken;
+import org.pirate.sportwebserver.dto.strava.StravaWebhook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +55,11 @@ public class SchedulerService
 
 		refreshStravaTokenIfNeeded();
 
+		if (stravaService != null)
+		{
+			stravaService.getActivWebhooks();
+		}
+
 		log.info("SchedulerService - Running importNewStravaActivities at startup, aktuelle Uhrzeit: {}", ZonedDateTime.now());
 		importNewStravaActivities();
 		/* verschienene Strava-IDs, die zum Testen verwendet werden können
@@ -84,6 +90,7 @@ public class SchedulerService
 	{
 		log.info("SchedulerService - Running ten to midnight, aktuelle Uhrzeit: {}", ZonedDateTime.now());
 		importNewStravaActivities();
+		checkWebhook();
 	}
 
 	/**
@@ -95,6 +102,22 @@ public class SchedulerService
 		log.info("SchedulerService - Running every 5 minutes, aktuelle Uhrzeit: {}", ZonedDateTime.now());
 		testDBConnection();
 		refreshStravaTokenIfNeeded();
+	}
+
+	/**
+	 * prüft ob es einen aktuellen Webhook gibt
+	 */
+	private void checkWebhook()
+	{
+		List<StravaWebhook> webhooks = stravaService.getActivWebhooks();
+		if (webhooks.isEmpty())
+		{
+			log.info("SchedulerService - No active webhooks found");
+		}
+		else
+		{
+			log.info("SchedulerService - Active webhooks found: {}", webhooks.size());
+		}
 	}
 
 	/**
