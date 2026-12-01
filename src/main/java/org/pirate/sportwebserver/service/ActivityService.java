@@ -262,4 +262,26 @@ public class ActivityService
 		sd.setData(data);
 		return sd;
 	}
+
+	/**
+	 * ermittelt aus der Tabelle STRAVA_ACTIVITY mit der Spalte UPDATED_AT das Datum der letzten Aktualisierung
+	 * @return
+	 */
+	public String getLastUpdate()
+	{
+		log.info("ActivityService - Fetching last update date from database");
+		try
+		{
+			List<Map<String, Object>> results = connectionService.executeQuery(
+				"SELECT MAX(UPDATED_AT) AS LAST_UPDATE FROM STRAVA_ACTIVITY");
+			if (results.isEmpty() || results.get(0).get("LAST_UPDATE") == null)
+				return null;
+			return results.get(0).get("LAST_UPDATE").toString();
+		}
+		catch (Exception e)
+		{
+			log.error("ActivityService - Error fetching last update date from database", e);
+			throw new RuntimeException("Failed to fetch last update date from database", e);
+		}
+	}
 }

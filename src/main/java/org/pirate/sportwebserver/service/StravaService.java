@@ -1365,4 +1365,23 @@ public class StravaService
 			throw new IllegalStateException("Strava-Webhook konnte nicht gelöscht werden", e);
 		}
 	}
+
+	/**
+	 * Löschte eine Activität aus der Datebank.
+	 * @param activityID
+	 */
+	public void deleteStravaActivityFromDB(Long activityID)
+	{
+		try
+		{
+			dbConnection.executeUpdate("delete from STRAVA_TRACKPOINT where ACTIVITY_ID = " + activityID);
+			dbConnection.executeUpdate("delete from STRAVA_ACTIVITY where ID = " + activityID);
+			log.info("Strava-Activity aus der Datenbank gelöscht: id={}", activityID);
+		}
+		catch (Exception e)
+		{
+			log.error("Fehler beim Löschen der Strava-Activity aus der Datenbank: id={}", activityID, e);
+			throw new IllegalStateException("Strava-Activity konnte nicht aus der Datenbank gelöscht werden", e);
+		}
+	}
 }

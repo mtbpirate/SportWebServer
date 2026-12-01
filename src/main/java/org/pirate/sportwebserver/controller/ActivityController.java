@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -72,6 +73,13 @@ public class ActivityController
 		}
 
 		return ResponseEntity.ok(activityStream);
+	}
+
+	@GetMapping("/lastupdate")
+	public ResponseEntity<Map<String, Object>> getLastUpdate()
+	{
+		log.info("GET: /api/lastupdate");
+		return ResponseEntity.ok(Map.of("lastUpdate", activityService.getLastUpdate()));
 	}
 
 }
