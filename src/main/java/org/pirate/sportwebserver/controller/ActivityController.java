@@ -2,6 +2,7 @@ package org.pirate.sportwebserver.controller;
 
 import org.pirate.sportwebserver.dto.strava.ActivityStreams;
 import org.pirate.sportwebserver.dto.strava.StravaActivity;
+import org.pirate.sportwebserver.dto.strava.StravaTrackPoint;
 import org.pirate.sportwebserver.service.ActivityService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,14 +26,14 @@ public class ActivityController
 	/**
 	 *
 	 */
-	@GetMapping("/activitys")
+	@GetMapping("/activities")
 	public ResponseEntity<List<StravaActivity>> getActivities(
 		@RequestParam(required = false) LocalDate vonDatum,
 		@RequestParam(required = false) LocalDate bisDatum,
 		@RequestParam(required = false) String sportart,
 		@RequestParam(required = false) String textfilter)
 	{
-		log.info("GET: /api/activitys ({},{},{},{}", vonDatum, bisDatum, sportart, textfilter);
+		log.info("GET: /api/activities ({},{},{},{}", vonDatum, bisDatum, sportart, textfilter);
 
 		List<StravaActivity> activities = activityService.getActivities(vonDatum, bisDatum, sportart, textfilter);
 		if (activities.isEmpty())
@@ -59,6 +60,19 @@ public class ActivityController
 		return ResponseEntity.ok(activity);
 	}
 
+	@GetMapping("/trackpoints/{activityid}")
+	public ResponseEntity<List<StravaTrackPoint>> getTrackpointsByActivityId(@PathVariable long activityid)
+	{
+		log.info("GET: /api/trackpoints/{}", activityid);
+		List<StravaTrackPoint> trackpoints = activityService.getTrackpointsByActivityId(activityid);
+		if (trackpoints.isEmpty())
+		{
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+		}
+		return ResponseEntity.ok(trackpoints);
+	}
+
+
 	/**
 	 * Tour nach ID abrufen
 	 */
@@ -79,7 +93,7 @@ public class ActivityController
 	public ResponseEntity<Map<String, Object>> getLastUpdate()
 	{
 		log.info("GET: /api/lastupdate");
-		return ResponseEntity.ok(Map.of("lastUpdate", activityService.getLastUpdate()));
+		return ResponseEntity.ok(activityService.getLastUpdate());
 	}
 
 }

@@ -10,10 +10,11 @@ public class StravaTrackPoint
 	private Double altitude;
 	private Integer heartrate;
 	private Double watts;
-	private Double velocity;
+	private Double speed;
 	private Integer temperature;
 	private Integer cadence;
 	private Double grade;
+	private Long activityId;
 
 	public Integer getTime()
 	{
@@ -85,14 +86,14 @@ public class StravaTrackPoint
 		this.watts = watts;
 	}
 
-	public Double getVelocity()
+	public Double getSpeed()
 	{
-		return velocity;
+		return speed;
 	}
 
-	public void setVelocity(Double velocity)
+	public void setSpeed(Double speed)
 	{
-		this.velocity = velocity;
+		this.speed = speed;
 	}
 
 	public Integer getTemperature()
@@ -124,4 +125,15 @@ public class StravaTrackPoint
 	{
 		this.grade = grade;
 	}
+
+	public Long getActivityId()
+	{
+		return activityId;
+	}
+
+	public void setActivityId(Long activityId)
+	{
+		this.activityId = activityId;
+	}
+
 }

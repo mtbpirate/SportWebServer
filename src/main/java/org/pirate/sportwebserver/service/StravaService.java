@@ -330,7 +330,7 @@ public class StravaService
 					point.setHeartrate(heartrate.get(i));
 
 				if (velocity != null && i < velocity.size())
-					point.setVelocity(velocity.get(i));
+					point.setSpeed(velocity.get(i));
 
 				if (temp != null && i < temp.size())
 					point.setTemperature(temp.get(i));
@@ -1094,7 +1094,7 @@ public class StravaService
 			p.setWatts(
 				streams.getWatts().getData().get(i));
 
-			p.setVelocity(
+			p.setSpeed(
 				streams.getVelocity_smooth().getData().get(i));
 
 			List<Double> latlng =
@@ -1221,7 +1221,7 @@ public class StravaService
 					.append(p.getAltitude()).append(", ")
 					.append(p.getHeartrate()).append(", ")
 					.append(Math.round(p.getWatts())).append(", ")
-					.append(p.getVelocity()).append(", ")
+					.append(p.getSpeed()).append(", ")
 					.append(p.getLatitude()).append(", ")
 					.append(p.getLongitude()).append(", ")
 					.append(p.getTemperature()).append(", ")

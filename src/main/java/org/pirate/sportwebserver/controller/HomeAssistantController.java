@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,26 +27,34 @@ public class HomeAssistantController
 	public ResponseEntity<Map<String, Object>> getRadfahrstat()
 	{
 		log.info("GET: /ha/radfahrstat");
-		long elevation = 0L;
-		float distance = 0.0f;
-		float duration = 0.0f;
 
+		Map<String, Object> response = new HashMap<>();
 		try
 		{
 			String sql = "SELECT \n" +
 				"round(SUM(TOTAL_ELEVATION_GAIN)) AS ELEVATION,\n" +
 				"round(SUM(DISTANCE)/1000.0,1) AS DISTANCE,\n" +
-				"round(sum(ELAPSED_TIME/3600.0),2) AS DAUER\n" +
+				"round(sum(ELAPSED_TIME/3600.0),2) AS DAUER,\n" +
+				"(SELECT round(SUM(DISTANCE)/1000.0,1) FROM STRAVA_ACTIVITY WHERE YEAR(START_DATE_LOCAL) = YEAR(CURDATE() ))AS DISTANCEJAHR,\n" +
+				"(SELECT round(SUM(TOTAL_ELEVATION_GAIN),0) FROM STRAVA_ACTIVITY WHERE YEAR(START_DATE_LOCAL) = YEAR(CURDATE() ))AS ELEVATIONJAHR,\n" +
+				"(SELECT round(SUM(DISTANCE)/1000.0,1) FROM STRAVA_ACTIVITY \n" +
+				" WHERE YEAR(START_DATE_LOCAL) = YEAR(CURDATE()) AND MONTH(START_DATE_LOCAL) = MONTH(CURDATE())  )AS DISTANCEMONAT,\n" +
+				"(SELECT round(SUM(TOTAL_ELEVATION_GAIN),0) FROM STRAVA_ACTIVITY \n" +
+				" WHERE YEAR(START_DATE_LOCAL) = YEAR(CURDATE()) AND MONTH(START_DATE_LOCAL) = MONTH(CURDATE())   )AS ELEVATIONMONAT \n" +
 				"FROM STRAVA_ACTIVITY	";
 
 			List<Map<String, Object>> results = connectionService.executeQuery(sql);
 			if (!results.isEmpty())
 			{
 				Map<String, Object> row = results.get(0);
-				elevation = ((Number) row.get("ELEVATION")).longValue();
-				distance = ((Number) row.get("DISTANCE")).floatValue();
-				duration = ((Number) row.get("DAUER")).floatValue();
 
+				response.put("elevation", ((Number) row.get("ELEVATION")).longValue());
+				response.put("distance", ((Number) row.get("DISTANCE")).floatValue());
+				response.put("duration", ((Number) row.get("DAUER")).floatValue());
+				response.put("elevationjahr", ((Number) row.get("ELEVATIONJAHR")).longValue());
+				response.put("distancejahr", ((Number) row.get("DISTANCEJAHR")).floatValue());
+				response.put("elevationmonat", ((Number) row.get("ELEVATIONMONAT")).longValue());
+				response.put("distancemonat", ((Number) row.get("DISTANCEMONAT")).floatValue());
 			}
 			else
 			{
@@ -60,7 +69,7 @@ public class HomeAssistantController
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", e.getMessage()));
 		}
 
-		return ResponseEntity.ok(Map.of("elevation", elevation, "distance", distance, "duration", duration));
+		return ResponseEntity.ok(response);
 	}
 
 }

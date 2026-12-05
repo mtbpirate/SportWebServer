@@ -117,7 +117,7 @@ public class PowerCalculation
 		{
 			float g = 9.81f; // Acceleration due to gravity in m/s^2
 			float rho = 1.226f; // Air density in kg/m^3
-			float v = point.getVelocity().floatValue();
+			float v = point.getSpeed().floatValue();
 			float m = gewicht;
 			float grade = point.getGrade().floatValue() / 100.0f; // Convert grade percentage to decimal
 

@@ -2,6 +2,7 @@ package org.pirate.sportwebserver.service;
 
 import org.pirate.sportwebserver.dto.strava.ActivityStreams;
 import org.pirate.sportwebserver.dto.strava.StravaActivity;
+import org.pirate.sportwebserver.dto.strava.StravaTrackPoint;
 import org.pirate.sportwebserver.dto.strava.StreamData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -267,21 +269,61 @@ public class ActivityService
 	 * ermittelt aus der Tabelle STRAVA_ACTIVITY mit der Spalte UPDATED_AT das Datum der letzten Aktualisierung
 	 * @return
 	 */
-	public String getLastUpdate()
+	public Map<String, Object> getLastUpdate()
 	{
 		log.info("ActivityService - Fetching last update date from database");
 		try
 		{
 			List<Map<String, Object>> results = connectionService.executeQuery(
-				"SELECT MAX(UPDATED_AT) AS LAST_UPDATE FROM STRAVA_ACTIVITY");
+				"SELECT UNIX_TIMESTAMP(MAX(updated_at))  AS LAST_UPDATE," +
+					" DATE_FORMAT(\n" +
+					"    MAX(updated_at),\n" +
+					"    '%Y-%m-%d %H:%i:%s'\n" +
+					") AS LAST_UPDATE_DATE FROM STRAVA_ACTIVITY");
 			if (results.isEmpty() || results.get(0).get("LAST_UPDATE") == null)
 				return null;
-			return results.get(0).get("LAST_UPDATE").toString();
+			Map<String, Object> lastupdate = new HashMap<>();
+			lastupdate.put("lastupdate", results.get(0).get("LAST_UPDATE").toString());
+			lastupdate.put("lastupdatedate", results.get(0).get("LAST_UPDATE_DATE"));
+			return lastupdate;
 		}
 		catch (Exception e)
 		{
 			log.error("ActivityService - Error fetching last update date from database", e);
 			throw new RuntimeException("Failed to fetch last update date from database", e);
 		}
+	}
+
+	public List<StravaTrackPoint> getTrackpointsByActivityId(long activityid)
+	{
+		log.info("ActivityService - Fetching trackpoints for activity {} from database", activityid);
+		List<StravaTrackPoint> trackpoints = new ArrayList<>();
+
+		try
+		{
+			List<Map<String, Object>> results = connectionService.executeQuery(
+				"SELECT * FROM STRAVA_TRACKPOINT WHERE ACTIVITY_ID = " + activityid + " ORDER BY TIME");
+			for (Map<String, Object> m : results)
+			{
+				StravaTrackPoint tp = new StravaTrackPoint();
+				tp.setActivityId(longValue(m.get("ACTIVITY_ID")));
+				tp.setTime(integerValue(m.get("TIME")));
+				tp.setDistance(doubleValue(m.get("DISTANCE")));
+				tp.setAltitude(doubleValue(m.get("ALTITUDE")));
+				tp.setHeartrate(integerValue(m.get("HEARTRATE")));
+				tp.setWatts(doubleValue(m.get("WATTS")));
+				tp.setSpeed(doubleValue(m.get("SPEED")));
+				tp.setLatitude(doubleValue(m.get("LATITUDE")));
+				tp.setLongitude(doubleValue(m.get("LONGITUDE")));
+				trackpoints.add(tp);
+			}
+		}
+		catch (Exception e)
+		{
+			log.error("ActivityService - Error fetching trackpoints from database", e);
+			throw new RuntimeException("Failed to fetch trackpoints from database", e);
+		}
+
+		return trackpoints;
 	}
 }
