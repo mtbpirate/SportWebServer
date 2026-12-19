@@ -60,8 +60,8 @@ public class SchedulerService
 			stravaService.getActivWebhooks();
 		}
 
-		log.info("SchedulerService - Running importNewStravaActivities at startup, aktuelle Uhrzeit: {}", ZonedDateTime.now());
-		importNewStravaActivities();
+		//log.info("SchedulerService - Running importNewStravaActivities at startup, aktuelle Uhrzeit: {}", ZonedDateTime.now());
+		//importNewStravaActivities();
 		/* verschienene Strava-IDs, die zum Testen verwendet werden können
 		long idRR = 20089402315L;
 		long idErgo = 18230808221L;
