@@ -1129,16 +1129,34 @@ public class StravaService
 		return false;
 	}
 
+	public boolean isBikeSport(String type)
+	{
+		if (type == null || type.isBlank())
+		{
+			return false;
+		}
+
+		String lower = type.trim().toLowerCase(Locale.ROOT);
+		return lower.equals("ride") || lower.equals("virtualride");
+	}
+
 	public boolean importStravaActivityToDB(long id)
 	{
 		if (!existsStravaActivityinDB(id))
 		{
 			StravaActivity a = getActivityById(id);
-			if (a == null)
+			if (a == null || a.getId() == null)
 			{
 				log.error("Keine Activity mit id={} gefunden", id);
 				return false;
 			}
+
+			if (!isBikeSport(a.getType()))
+			{
+				log.info("Activity {} is not a bike sport activity, skipping import", id);
+				return false;
+			}
+
 			List<StravaTrackPoint> trackpoints = getActivityStream(id);
 			float crr = 0;
 			float cda = 0;

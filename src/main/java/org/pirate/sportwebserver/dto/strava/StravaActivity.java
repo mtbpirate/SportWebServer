@@ -648,6 +648,10 @@ public class StravaActivity implements Serializable
 
 	public Boolean getDeviceWatts()
 	{
+		if (deviceWatts == null)
+		{
+			return false;
+		}
 		return deviceWatts;
 	}
 

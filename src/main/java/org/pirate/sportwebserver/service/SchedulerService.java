@@ -184,9 +184,14 @@ public class SchedulerService
 			log.info("{} Activities gefunden", activities.size());
 			for (StravaActivity activity : activities)
 			{
-				if (stavaNameIsOK(activity.getName()) && !activityExists(activity.getId()))
+				if (stravaService.isBikeSport(activity.getType()) && stavaNameIsOK(activity.getName()) && !activityExists(activity.getId()))
 				{
 					stravaService.importStravaActivityToDB(activity.getId());
+				}
+				else
+				{
+					log.info("Activity {} skipped: type={}, name={}, exists={}", activity.getId(), activity.getType(), activity.getName(),
+						activityExists(activity.getId()));
 				}
 			}
 		}
